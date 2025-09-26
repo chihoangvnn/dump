@@ -21,8 +21,8 @@ class BrowserManager:
             'lang': 'en-US,en;q=0.9'
         }
         
-    async def start_browser(self, headless: bool = False, proxy: str = None, 
-                           custom_user_agent: str = None) -> uc.Browser:
+    async def start_browser(self, headless: bool = False, proxy: Optional[str] = None, 
+                           custom_user_agent: Optional[str] = None) -> uc.Browser:
         """
         Initialize Nodriver browser with stealth configuration
         """
@@ -148,7 +148,7 @@ class BrowserManager:
             });
         """)
     
-    async def navigate_to(self, url: str, tab: uc.Tab = None) -> uc.Tab:
+    async def navigate_to(self, url: str, tab: Optional[uc.Tab] = None) -> uc.Tab:
         """
         Navigate to a URL with the specified or current tab
         """
@@ -175,7 +175,7 @@ class BrowserManager:
         """
         if self.browser:
             try:
-                await self.browser.stop()
+                self.browser.stop()
                 self.browser = None
                 self.page = None
             except Exception as e:
