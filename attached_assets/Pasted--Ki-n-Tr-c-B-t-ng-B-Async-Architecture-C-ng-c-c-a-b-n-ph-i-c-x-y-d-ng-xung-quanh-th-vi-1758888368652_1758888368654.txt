@@ -1,0 +1,52 @@
+. Kiến Trúc Bất Đồng Bộ (Async Architecture) ⚡
+Công cụ của bạn phải được xây dựng xung quanh thư viện asyncio của Python để xử lý I/O (mạng, chờ đợi) song song, tối đa hóa hiệu suất crawl.
+
+Nền tảng: Toàn bộ logic được đặt trong hàm async def main(): và sử dụng await cho mọi thao tác I/O.
+
+Quản lý Session: Khởi tạo một đối tượng Nodriver duy nhất (browser = await nodriver.start()) và sử dụng các tab/page bên trong đó để tránh chi phí khởi động trình duyệt lặp đi lặp lại.
+
+Mô-đun hóa: Tách code thành 3 mô-đun chính:
+
+BrowserManager: Xử lý việc khởi tạo và cấu hình Nodriver (User Agent, Proxy).
+
+ScrapingLogic: Chứa các hàm trích xuất dữ liệu và mô phỏng hành vi người dùng (cuộn, click).
+
+DataPipeline: Quản lý hàng đợi (asyncio.Queue) và đẩy dữ liệu lên API.
+
+2. Chiến Lược Tương Tác Giống Con Người (Stealth & Human-like) 👤
+Đây là phần quan trọng nhất để tránh bị hệ thống chống bot phát hiện.
+
+Kỹ thuật	Chi tiết Triển khai (trong ScrapingLogic)	Mục đích
+Cuộn chuột (Scrolling)	Sử dụng page.evaluate("window.scrollTo...") kết hợp với thời gian chờ ngẫu nhiên (random.uniform) giữa các lần cuộn.	Kích hoạt nội dung động (lazy load) và mô phỏng hành vi cuộn/đọc trang của người dùng.
+Thời gian chờ ngẫu nhiên	Áp dụng await asyncio.sleep(random.uniform(min, max)) trước và sau các thao tác quan trọng (mở trang, click, trích xuất).	Giúp tốc độ thao tác không đều đặn như máy, tăng cường độ ẩn danh.
+Lựa chọn Phần tử Linh hoạt	Sử dụng page.select() với CSS Selector (để trích xuất thuộc tính) hoặc XPath (để lấy nội dung/vị trí tương đối).	Đảm bảo tính linh hoạt khi cấu trúc HTML thay đổi.
+Tìm kiếm bằng Văn bản	Sử dụng page.find("Nội dung văn bản") để click vào các nút/tiêu đề cụ thể mà không cần selector.	Giống cách người dùng nhận diện phần tử trực quan.
+
+Xuất sang Trang tính
+3. Quản lý và Đồng Bộ Hóa Dữ liệu (Data Pipeline) 📤
+Việc đẩy dữ liệu qua API ngay sau khi crawl giúp đảm bảo tính tức thời và khả năng mở rộng.
+
+A. Quản lý Dữ liệu Nội bộ: Hàng đợi Bất đồng bộ
+Sử dụng asyncio.Queue làm bộ đệm giữa quá trình Crawl và quá trình Đẩy API.
+
+Crawl (Producer): Sau khi trích xuất dữ liệu, đẩy ngay vào hàng đợi: await queue.put(data_item).
+
+API Push (Consumer): Khởi tạo một nhóm Worker bất đồng bộ liên tục lấy dữ liệu từ Queue để xử lý.
+
+B. Đồng bộ hóa với API: aiohttp
+Sử dụng thư viện aiohttp để thực hiện các yêu cầu HTTP (POST) lên API lưu trữ.
+
+Lý do: aiohttp là bất đồng bộ, hoạt động hiệu quả trong môi trường asyncio, tránh việc bị chặn trong khi chờ API phản hồi (điều mà thư viện requests đồng bộ sẽ gây ra).
+
+Logic Đẩy API Tối Ưu:
+
+Worker lấy một batch dữ liệu từ Queue.
+
+Tạo nhiều session.post() request (sử dụng aiohttp.ClientSession).
+
+Sử dụng await asyncio.gather(*tasks) để gửi tất cả các request API đồng thời.
+
+Xử lý phản hồi và lỗi (try...except hoặc kiểm tra response.status) cho mỗi yêu cầu.
+
+Chiến lược này đảm bảo rằng việc thu thập dữ liệu nhanh chóng của Nodriver không bị cản trở bởi tốc độ lưu trữ chậm của Database hoặc API bên ngoài.
+GIAO DIỆN PyQt  TRỰC QUAN ĐỂ QUẢN LÝ THAO TÁC đầy đủ chức năng như mô tả
